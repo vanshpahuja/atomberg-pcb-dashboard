@@ -26,15 +26,20 @@ const DEFECT_ICONS = {
 
 function computeDefectBreakdown(data) {
   const map = {};
+  const totalPCBs = data.length; // The denominator for your calculation
+
   data.forEach(r => {
     const defect = (r.failure_reason || "").trim().toUpperCase();
     if (!defect || defect === "-") return;
     map[defect] = (map[defect] || 0) + 1;
   });
+
   return Object.entries(map)
     .map(([name, value], i) => ({
       name,
       value,
+      // Logic: (Defect Count / Total PCBs) * 100
+      pcbShare: ((value / totalPCBs) * 100).toFixed(2),
       color: DEFECT_COLORS[name] || `hsl(${i * 47}, 70%, 55%)`,
     }))
     .sort((a, b) => b.value - a.value);
@@ -58,7 +63,7 @@ function DefectCards({ data }) {
                 {d.name}
               </p>
               <p style={{ color: d.color, fontSize: 28, fontWeight: 800, margin: "6px 0 2px", fontFamily: "monospace" }}>
-                {d.value.toLocaleString()}
+                {d.value.toLocaleString() }
               </p>
               <p style={{ color: C.muted, fontSize: 12, margin: 0 }}>
                 {((d.value / total) * 100).toFixed(1)}% of all defects

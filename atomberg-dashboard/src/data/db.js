@@ -28,7 +28,7 @@ export function computePartCodeStats(data) {
   data.forEach(r => {
     if (!map[r.part_code]) map[r.part_code] = { part_code: r.part_code, ok: 0, scrap: 0, total: 0 };
     if (r.status === "OK")    map[r.part_code].ok++;
-    if (r.status === "SCRAP") map[r.part_code].scrap++;
+    if (r.status === "Scrap") map[r.part_code].scrap++;
     map[r.part_code].total++;
   });
   return Object.values(map).map(r => ({
@@ -41,7 +41,7 @@ export function computePartCodeStats(data) {
 // Derive summary
 export function computeSummary(data) {
   const totalOK    = data.filter(r => r.status === "OK").length;
-  const totalScrap = data.filter(r => r.status === "SCRAP").length;
+  const totalScrap = data.filter(r => r.status === "Scrap").length;
   const totalPCBs  = data.length;
   const yieldRate  = +((totalOK / totalPCBs) * 100).toFixed(2);
   return { totalOK, totalScrap, totalPCBs, yieldRate };
@@ -50,33 +50,29 @@ export function computeMonthlyTrend(data) {
   const map = {};
 
   data.forEach(r => {
-    // ✅ Always derive month from date (IMPORTANT)
-    const dateObj = new Date(r.date); // make sure r.date exists
+    const dateObj = new Date(r.date);
+    if (isNaN(dateObj.getTime())) return; 
     const monthKey = dateObj.toISOString().slice(0, 7); // "YYYY-MM"
 
     if (!map[monthKey]) {
-      map[monthKey] = { month: monthKey, ok: 0, scrap: 0 };
+      map[monthKey] = { month: monthKey, ok: 0, scrap: 0, total: 0 };
     }
 
-    if (r.status === "OK")    map[monthKey].ok++;
-    if (r.status === "SCRAP") map[monthKey].scrap++;
+    if (r.status === "OK") map[monthKey].ok++;
+    if (r.status === "Scrap") map[monthKey].scrap++;
+    map[monthKey].total++; // Increment total repair count
   });
 
   let result = Object.values(map);
-
-  // ✅ Sort chronologically
   result.sort((a, b) => new Date(a.month) - new Date(b.month));
 
-  // ✅ Optional: make labels readable (Jan 2024)
-  result = result.map(d => ({
+  return result.map(d => ({
     ...d,
     month: new Date(d.month + "-01").toLocaleString("default", {
       month: "short",
       year: "numeric"
     })
   }));
-
-  return result;
 }
 // Derive monthly trend
 // export function computeMonthlyTrend(data) {
@@ -91,20 +87,29 @@ export function computeMonthlyTrend(data) {
 // }
 
 // Derive component consumption
+// src/data/db.js
+
 export function computeComponentConsumption(data) {
   const map = {};
+  
   data.forEach(r => {
+    // 1. Basic guard for empty data
     if (!r.component_change || r.component_change === "-") return;
+    
     r.component_change.split("/").forEach(c => {
       const comp = c.trim();
-      if (!comp) return;
+      
+      // 2. Filter out empty strings AND "NA" (Case Insensitive)
+      if (!comp || comp.toUpperCase() === "NA") return;
+      
       map[comp] = (map[comp] || 0) + 1;
     });
   });
+
   return Object.entries(map)
     .map(([component, count]) => ({ component, count }))
     .sort((a, b) => b.count - a.count)
-    .slice(0, 10);
+    .slice(0, 10); // Returns top 10 valid components
 }
 
 // Legacy placeholders (stops import errors)
