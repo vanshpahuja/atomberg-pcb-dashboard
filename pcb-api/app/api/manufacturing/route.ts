@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   if (!getUser(req)) return unauthorized();
   const sp = new URL(req.url).searchParams;
   const page = Math.max(1, parseInt(sp.get("page")??"1"));
-  const limit = Math.min(5000, parseInt(sp.get("limit")??"20"));
+  const limit = Math.min(5000, parseInt(sp.get("limit")??""));
   const offset = (page-1)*limit;
   const conds: string[] = [], vals: unknown[] = [];
   let i = 1;
